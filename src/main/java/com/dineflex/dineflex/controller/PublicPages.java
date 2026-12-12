@@ -37,6 +37,11 @@ public class PublicPages {
         return Boolean.TRUE.equals(enabled);
     }
 
+    @ModelAttribute("onlineDemo")
+    boolean onlineDemo(@RequestAttribute(name = "onlineDemo", required = false) Boolean enabled) {
+        return Boolean.TRUE.equals(enabled);
+    }
+
     @GetMapping("/")
     String landing() { return "serial/landing"; }
 

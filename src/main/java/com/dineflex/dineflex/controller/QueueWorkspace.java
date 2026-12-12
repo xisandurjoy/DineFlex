@@ -52,6 +52,11 @@ public class QueueWorkspace {
         return Boolean.TRUE.equals(localDemo);
     }
 
+    @ModelAttribute("onlineDemo")
+    boolean onlineDemo(@RequestAttribute(name = "onlineDemo", required = false) Boolean enabled) {
+        return Boolean.TRUE.equals(enabled);
+    }
+
     @GetMapping
     String home() {
         return "redirect:/ops/queue";
@@ -204,14 +209,16 @@ public class QueueWorkspace {
         var clock = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
                 .withZone(ZoneId.of(workspace.restaurant().settings().zone()));
         int grace = workspace.restaurant().settings().graceSeconds();
+        boolean onlineDemo = Boolean.TRUE.equals(model.asMap().get("onlineDemo"));
         var rows = history ? workspace.completed() : workspace.entries();
         model.addAttribute("entries", rows.stream()
+                .map(entry -> Serial.from(entry, clock, grace, onlineDemo))
                 .filter(entry -> keyword.isEmpty() || entry.name().toLowerCase(Locale.ROOT).contains(keyword)
                         || entry.phone().contains(keyword) || Long.toString(entry.serial()).contains(keyword))
-                .map(entry -> Serial.from(entry, clock, grace)).toList());
-        model.addAttribute("called", workspace.called().stream().map(entry -> Serial.from(entry, clock, grace)).toList());
+                .toList());
+        model.addAttribute("called", workspace.called().stream().map(entry -> Serial.from(entry, clock, grace, onlineDemo)).toList());
         model.addAttribute("completed", history ? List.of()
-                : workspace.completed().stream().map(entry -> Serial.from(entry, clock, grace)).toList());
+                : workspace.completed().stream().map(entry -> Serial.from(entry, clock, grace, onlineDemo)).toList());
         model.addAttribute("waiting", workspace.waiting());
         model.addAttribute("paused", workspace.restaurant().settings().queuePaused());
         var now = Instant.now();
@@ -225,9 +232,10 @@ public class QueueWorkspace {
     public record Serial(String id, long serial, String name, String phone, int guests, QueueEntry.Status status,
                          String changedAt, String calledAt, Instant callDeadline, Instant waitingSince, Long version,
                          String businessDay) {
-        static Serial from(QueueEntry entry, DateTimeFormatter clock, int graceSeconds) {
+        static Serial from(QueueEntry entry, DateTimeFormatter clock, int graceSeconds, boolean onlineDemo) {
             var last = entry.history().isEmpty() ? entry.createdAt() : entry.history().get(entry.history().size() - 1).at();
-            return new Serial(entry.id(), entry.serial(), entry.name(), entry.phone(), entry.guests(),
+            return new Serial(entry.id(), entry.serial(), onlineDemo ? Queues.demoGroupName(entry.serial()) : entry.name(),
+                    onlineDemo ? Queues.demoContactCode(entry.phone()) : entry.phone(), entry.guests(),
                     Queues.queueStatus(entry.status()), clock.format(last),
                     entry.calledAt() == null ? null : clock.format(entry.calledAt()), entry.callDeadline(graceSeconds),
                     entry.waitingSince(), entry.version(), entry.businessDay());

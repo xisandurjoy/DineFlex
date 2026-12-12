@@ -15,8 +15,11 @@
     </div>
     <p class="notice" th:if="${registration.name() != 'OPEN'}" th:text="${#messages.msg(registration.message())}"></p>
     <form th:if="${registration.name() == 'OPEN'}" th:action="@{/r/{slug}/queue(slug=${slug})}" method="post" class="join-form">
-        <label><span th:text="#{field.name}"></span><input name="name" required maxlength="100" autocomplete="name"></label>
-        <label><span th:text="#{field.phone}"></span><input name="phone" type="tel" required maxlength="32" autocomplete="tel"></label>
+        <input th:if="${onlineDemo}" type="hidden" name="name" value="Demo group">
+        <label th:unless="${onlineDemo}"><span th:text="#{field.name}"></span><input name="name" required maxlength="100" autocomplete="name"></label>
+        <label th:unless="${onlineDemo}"><span th:text="#{field.phone}"></span><input name="phone" type="tel" required maxlength="32" autocomplete="tel"></label>
+        <label th:if="${onlineDemo}"><span th:text="#{queue.demoCodeHint}"></span>
+            <input name="phone" inputmode="numeric" required pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>
         <label><span th:text="#{field.guests}"></span><input name="guests" type="number" required min="1" max="100" value="2"></label>
         <button class="btn primary" th:text="#{queue.join}"></button>
     </form>

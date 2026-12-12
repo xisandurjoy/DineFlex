@@ -7,8 +7,11 @@
     <summary class="btn primary" th:text="#{queue.walkin}"></summary>
     <p class="notice" th:if="${registration.name() != 'OPEN'}" th:text="${#messages.msg(registration.message())}"></p>
     <form th:if="${registration.name() == 'OPEN'}" th:action="@{/ops/queue}" method="post" class="fields" data-submit-once>
-        <label><span th:text="#{field.name}"></span><input name="name" required maxlength="100" autocomplete="off"></label>
-        <label><span th:text="#{field.phone}"></span><input name="phone" type="tel" required maxlength="32" autocomplete="off"></label>
+        <input th:if="${onlineDemo}" type="hidden" name="name" value="Demo group">
+        <label th:unless="${onlineDemo}"><span th:text="#{field.name}"></span><input name="name" required maxlength="100" autocomplete="off"></label>
+        <label th:unless="${onlineDemo}"><span th:text="#{field.phone}"></span><input name="phone" type="tel" required maxlength="32" autocomplete="off"></label>
+        <label th:if="${onlineDemo}"><span th:text="#{queue.demoCodeHint}"></span>
+            <input name="phone" inputmode="numeric" required pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>
         <label><span th:text="#{field.guests}"></span><input name="guests" type="number" min="1" max="100" value="2" required></label>
         <button class="btn primary" type="submit" th:text="#{action.save}"></button>
     </form>
@@ -116,7 +119,11 @@
     </div>
     <div>
         <strong th:text="${entry.name}"></strong>
-        <div class="muted"><span th:text="#{serial.party(${entry.guests})}"></span> · <a th:href="'tel:' + ${entry.phone}" th:text="${entry.phone}"></a></div>
+        <div class="muted">
+            <span th:text="#{serial.party(${entry.guests})}"></span>
+            <a th:unless="${onlineDemo}" th:href="'tel:' + ${entry.phone}" th:text="${entry.phone}"></a>
+            <span th:if="${onlineDemo}" th:text="${entry.phone}"></span>
+        </div>
         <div class="muted" th:if="${entry.businessDay != businessDay}"
              th:text="${entry.businessDay ?: #messages.msg('queue.earlier')}"></div>
         <div class="muted" th:if="${entry.calledAt != null and isCalled}">

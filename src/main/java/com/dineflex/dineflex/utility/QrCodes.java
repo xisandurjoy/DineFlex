@@ -36,7 +36,7 @@ public class QrCodes {
         String host = uri.getHost().toLowerCase(Locale.ROOT).replaceFirst("\\.$", "");
         boolean local = "localhost".equals(host) || host.endsWith(".localhost") || host.startsWith("127.")
                 || "0.0.0.0".equals(host) || "[::1]".equals(host) || "[::]".equals(host);
-        if (environment.acceptsProfiles(Profiles.of("prod | production")) && (!secure || local || uri.getPort() == 0)) {
+        if (environment.acceptsProfiles(Profiles.of("prod | production | online-demo")) && (!secure || local || uri.getPort() == 0)) {
             throw new IllegalArgumentException("APP_BASE_URL must be the public HTTPS origin in production.");
         }
         this.baseUrl = uri.getScheme() + "://" + uri.getRawAuthority();

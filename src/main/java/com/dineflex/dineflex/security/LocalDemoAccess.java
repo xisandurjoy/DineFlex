@@ -21,14 +21,21 @@ import java.util.Locale;
 import java.util.Set;
 
 public final class LocalDemoAccess extends OncePerRequestFilter {
+    public static final String ONLINE_DATABASE = "dineflex_online_demo";
     private final RestaurantRepository restaurants;
+    private final boolean online;
 
-    public LocalDemoAccess(RestaurantRepository restaurants) {
+    public LocalDemoAccess(RestaurantRepository restaurants, boolean online) {
         this.restaurants = restaurants;
+        this.online = online;
+    }
+
+    public static boolean onlineEnabled(Environment environment) {
+        return environment.acceptsProfiles(Profiles.of("online-demo & !prod & !production"));
     }
 
     public static boolean enabled(Environment environment) {
-        return environment.acceptsProfiles(Profiles.of("(demo | dev) & !prod & !production"))
+        return environment.acceptsProfiles(Profiles.of("(demo | dev) & !prod & !production & !online-demo"))
                 && environment.getProperty("app.local-demo-access", Boolean.class, false)
                 && "127.0.0.1".equals(environment.getProperty("server.address"))
                 && "none".equalsIgnoreCase(environment.getProperty("server.forward-headers-strategy", "none"));
@@ -37,6 +44,7 @@ public final class LocalDemoAccess extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         var path = request.getServletPath();
+        if (online) return path.startsWith("/assets/") || path.equals("/health");
         String host = request.getServerName().toLowerCase(Locale.ROOT);
         return path.startsWith("/assets/") || !"127.0.0.1".equals(request.getLocalAddr())
                 || !"127.0.0.1".equals(request.getRemoteAddr())
@@ -50,13 +58,15 @@ public final class LocalDemoAccess extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         request.setAttribute("localDemoAccess", true);
+        request.setAttribute("onlineDemo", online);
         var path = request.getServletPath();
         boolean staffRoute = path.equals("/ops") || path.startsWith("/ops/") || path.equals("/login")
                 || path.equals("/r/" + Restaurant.DEMO_SLUG + "/tv")
                 || (path.equals("/live") && "staff".equals(request.getParameter("view")));
         if (staffRoute && SecurityContextHolder.getContext().getAuthentication() == null) {
             restaurants.findBySlug(Restaurant.DEMO_SLUG).filter(Restaurant::active).ifPresent(restaurant -> {
-                        var account = new Staff("local-demo", restaurant.id(), "local-demo", "Local demo manager",
+                        String id = online ? "online-demo" : "local-demo";
+                        var account = new Staff(id, restaurant.id(), id, "Demo manager",
                                 "", Role.MANAGER, true, Set.of(), 0L);
                         var context = SecurityContextHolder.createEmptyContext();
                         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -65,7 +75,7 @@ public final class LocalDemoAccess extends OncePerRequestFilter {
                     });
         }
         if (path.equals("/login") && "GET".equals(request.getMethod())
-                && SecurityContextHolder.getContext().getAuthentication() != null) {
+                && (online || SecurityContextHolder.getContext().getAuthentication() != null)) {
             response.sendRedirect(request.getContextPath() + "/ops/queue");
             return;
         }

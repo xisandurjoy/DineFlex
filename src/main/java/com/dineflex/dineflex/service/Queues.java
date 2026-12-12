@@ -7,9 +7,11 @@ import com.dineflex.dineflex.model.QueuePolicy;
 import com.dineflex.dineflex.model.Restaurant;
 import com.dineflex.dineflex.repository.TenantData;
 import com.dineflex.dineflex.security.CurrentStaff;
+import com.dineflex.dineflex.security.LocalDemoAccess;
 import com.dineflex.dineflex.utility.Tokens;
 import com.dineflex.dineflex.websocket.LiveUpdates;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.core.env.Environment;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -33,6 +35,7 @@ import static org.springframework.data.mongodb.core.query.Query.query;
 @Service
 public class Queues {
     public static final Role[] OPERATORS = {Role.OWNER, Role.MANAGER, Role.RECEPTIONIST};
+    private static final String DEMO_CONTACT_PREFIX = "+99900000";
     private static final Set<QueueEntry.Status> QUEUE_WAITING = Set.of(WAITING, CHECKED_IN);
     private static final Set<QueueEntry.Status> QUEUE_HISTORY = Set.of(COMPLETED, SKIPPED, CANCELLED, SEATED, NO_SHOW);
     private static final Sort FIFO = Sort.by("createdAt", "serial", "_id");
@@ -41,13 +44,16 @@ public class Queues {
     private final MongoTemplate mongo;
     private final CurrentStaff staff;
     private final LiveUpdates live;
+    private final boolean onlineDemo;
 
-    public Queues(Tenants tenants, TenantData data, MongoTemplate mongo, CurrentStaff staff, LiveUpdates live) {
+    public Queues(Tenants tenants, TenantData data, MongoTemplate mongo, CurrentStaff staff, LiveUpdates live,
+                  Environment environment) {
         this.tenants = tenants;
         this.data = data;
         this.mongo = mongo;
         this.staff = staff;
         this.live = live;
+        this.onlineDemo = LocalDemoAccess.onlineEnabled(environment);
     }
 
     @Transactional
@@ -65,7 +71,13 @@ public class Queues {
         var now = Instant.now();
         var status = registrationStatus(restaurant, now);
         if (status != RegistrationStatus.OPEN) throw Problem.conflict(status.message());
-        String normalized = normalizePhone(phone);
+        String normalized;
+        if (onlineDemo) {
+            if (!phone.matches("[0-9]{4}")) throw Problem.invalid("queue.demoCodeHint");
+            normalized = DEMO_CONTACT_PREFIX + phone;
+        } else {
+            normalized = normalizePhone(phone);
+        }
         // Older skipped entries may still hold their original active-phone guard.
         mongo.updateFirst(query(where("restaurantId").is(restaurant.id()).and("phone").is(normalized)
                         .and("status").is(SKIPPED).and("active").is(true)),
@@ -79,7 +91,8 @@ public class Queues {
                 FindAndModifyOptions.options().upsert(true).returnNew(true), Counter.class, "queue_counters");
         if (counter == null) throw new IllegalStateException("Queue counter failed");
         try {
-            data.insert(new QueueEntry(null, restaurant.id(), counter.value(), name.strip(), normalized, guests,
+            data.insert(new QueueEntry(null, restaurant.id(), counter.value(),
+                    onlineDemo ? demoGroupName(counter.value()) : name.strip(), normalized, guests,
                     Tokens.digest(token), true, WAITING, now, null, null,
                     List.of(new QueueEntry.Action(WAITING, now, actor, "")), null, day));
         } catch (DuplicateKeyException exception) {
@@ -87,6 +100,16 @@ public class Queues {
         }
         live.queueChanged(restaurant.id());
         return new Registration(counter.value(), token);
+    }
+
+    public static String demoGroupName(long serial) {
+        return "Demo group " + serial;
+    }
+
+    public static String demoContactCode(String storedPhone) {
+        return storedPhone != null && storedPhone.startsWith(DEMO_CONTACT_PREFIX)
+                && storedPhone.substring(DEMO_CONTACT_PREFIX.length()).matches("[0-9]{4}")
+                ? storedPhone.substring(DEMO_CONTACT_PREFIX.length()) : "";
     }
 
     public RegistrationStatus registrationStatus(Restaurant restaurant, Instant now) {

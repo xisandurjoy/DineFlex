@@ -27,13 +27,13 @@ Set these variables in the Render service's **Environment** tab:
 | `MONGODB_URI` | Secret Atlas SRV connection string for a database user scoped to the demo database. |
 | `MONGODB_DATABASE` | `dineflex_online_demo` |
 | `APP_BASE_URL` | The service's actual HTTPS origin, for example `https://dineflex-durbin-demo.onrender.com`. Use the final hostname before printing QR codes. |
-| `SPRING_PROFILES_ACTIVE` | `production` |
+| `SPRING_PROFILES_ACTIVE` | `online-demo` |
 | `APP_LOCAL_DEMO_ACCESS` | `false` |
 | `APP_DEMO_SEED` | `false` |
 | `SESSION_COOKIE_SECURE` | `true` |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | `native` |
 
-Leave `PORT`, `SERVER_ADDRESS`, and `JAVA_TOOL_OPTIONS` at their platform or image defaults. The image uses a 32 MiB initial heap, 192 MiB maximum heap, Serial GC, and up to 24 Tomcat request threads for the small instance. Run the one-time demo provisioning below against the isolated database before signing in online. Add the ranges from **Connect → Outbound** to the Atlas project IP access list. [Render outbound IP ranges](https://render.com/docs/outbound-ip-addresses) · [Atlas on Render](https://render.com/docs/connect-to-mongodb-atlas)
+Leave `PORT`, `SERVER_ADDRESS`, and `JAVA_TOOL_OPTIONS` at their platform or image defaults. The image uses a 32 MiB initial heap, 192 MiB maximum heap, Serial GC, and up to 24 Tomcat request threads. Add the ranges from **Connect → Outbound** to the Atlas project IP access list. [Render outbound IP ranges](https://render.com/docs/outbound-ip-addresses) · [Atlas on Render](https://render.com/docs/connect-to-mongodb-atlas)
 
 Use the same public HTTPS host for QR registration, TV, and staff pages. Render handles TLS, and the browser uses `wss://` on that host. The bundled MP3s are served from the same service. Free instances can sleep after 15 minutes of inactivity, so allow for a cold start during a demo. [Render WebSockets](https://render.com/docs/websocket) · [Render Free limitations](https://render.com/docs/free)
 
@@ -55,7 +55,7 @@ Use the same public HTTPS host for QR registration, TV, and staff pages. Render 
 | `APP_LOCAL_DEMO_ACCESS`, `APP_DEMO_SEED` | `false` (image defaults). |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | `native` for a trusted TLS proxy (production default). Use `none` for direct TLS. |
 
-Local demo access remains password-free on loopback. For an online demo, deploy a separate instance with its own HTTPS hostname, an isolated Atlas database such as `dineflex_online_demo`, and a database user scoped to that database. If needed, provision demo accounts once from a local run against only that database with the `dev` profile, `APP_DEMO_SEED=true`, and private `APP_DEMO_EMAIL` and `APP_DEMO_PASSWORD` values. Run the hosted demo with the production profile and sign in with those accounts.
+Local demo access remains password-free on loopback. The `online-demo` profile provides automatic manager access to anyone who visits the demo. It creates the demo restaurant on first startup if missing and accepts only `dineflex_online_demo`. Use a separate Atlas user scoped to that database, and keep real customer records out of it. QR and walk-in registrations use a four-digit demo contact code and a generated group name. Use the `production` profile on a separate service for real operations with staff sign-in.
 
 ### Permanent registration QR
 

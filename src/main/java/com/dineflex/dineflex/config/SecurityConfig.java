@@ -35,9 +35,13 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain security(HttpSecurity http, Environment environment, RestaurantRepository restaurants, QrCodes qr) throws Exception {
-        if (LocalDemoAccess.enabled(environment)) {
-            http.addFilterBefore(new LocalDemoAccess(restaurants), AnonymousAuthenticationFilter.class);
+        boolean onlineDemo = LocalDemoAccess.onlineEnabled(environment);
+        if (onlineDemo || LocalDemoAccess.enabled(environment)) {
+            http.addFilterBefore(new LocalDemoAccess(restaurants, onlineDemo), AnonymousAuthenticationFilter.class);
         }
+        if (!onlineDemo) http.formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/ops/queue", true))
+                .logout(logout -> logout.logoutSuccessUrl("/"));
+        else http.logout(logout -> logout.disable());
         return http.authorizeHttpRequests(routes -> routes
                         .requestMatchers("/", "/login", "/error", "/health", "/assets/**", "/live", "/r/{slug}/queue",
                                 "/r/{slug}/track/{token}", "/r/{slug}/tv", "/r/{slug}/logo",
@@ -47,8 +51,6 @@ public class SecurityConfig {
                                 "/ops/queue/call-selected", "/ops/queue/announce", "/ops/queue/voice", "/ops/queue/override",
                                 "/ops/queue/{id}/action").hasAnyRole("OWNER", "MANAGER", "RECEPTIONIST")
                         .anyRequest().denyAll())
-                .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/ops/queue", true))
-                .logout(logout -> logout.logoutSuccessUrl("/"))
                 .headers(headers -> headers.referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
                         .contentSecurityPolicy(policy -> policy.policyDirectives(
                                 "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "

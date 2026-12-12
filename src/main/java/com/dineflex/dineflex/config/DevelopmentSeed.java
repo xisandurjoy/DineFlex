@@ -7,7 +7,6 @@ import com.dineflex.dineflex.security.LocalDemoAccess;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
@@ -20,9 +19,8 @@ import java.util.Locale;
 import java.util.Set;
 
 @Component
-@Profile("(dev | demo) & !prod & !production")
+@Profile("(dev | demo | online-demo) & !prod & !production")
 @Order(20)
-@ConditionalOnProperty(name = "app.demo.seed", havingValue = "true")
 public class DevelopmentSeed implements ApplicationRunner {
     private static final String DEMO_SLUG = Restaurant.DEMO_SLUG;
     private static final Set<Role> DEMO_ROLES = Set.of(Role.MANAGER, Role.RECEPTIONIST);
@@ -50,6 +48,11 @@ public class DevelopmentSeed implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        if (LocalDemoAccess.onlineEnabled(environment)) {
+            if (restaurants.findBySlug(DEMO_SLUG).isEmpty()) restaurants.insert(demoRestaurant());
+            return;
+        }
+        if (!environment.getProperty("app.demo.seed", Boolean.class, false)) return;
         if (environment.acceptsProfiles(Profiles.of("demo"))) {
             if (LocalDemoAccess.enabled(environment) && restaurants.findBySlug(DEMO_SLUG).isEmpty()) {
                 restaurants.insert(demoRestaurant());

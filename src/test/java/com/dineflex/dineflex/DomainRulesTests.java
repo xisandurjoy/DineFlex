@@ -14,6 +14,7 @@ import com.dineflex.dineflex.service.Tenants;
 import com.dineflex.dineflex.websocket.LiveUpdates;
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -105,7 +106,7 @@ class DomainRulesTests {
         var data = mock(TenantData.class);
         var current = mock(CurrentStaff.class);
         var live = mock(LiveUpdates.class);
-        var queues = new Queues(tenants, data, null, current, live);
+        var queues = new Queues(tenants, data, null, current, live, new MockEnvironment());
         var restaurant = new Restaurant("tenant-a", "first", "First", true,
                 Restaurant.Settings.defaults("Asia/Dhaka"), 1L);
         var staff = new Staff("staff", "tenant-a", "owner@example.test", "Owner", "", Role.OWNER, true, Set.of(), 1L);
@@ -171,7 +172,7 @@ class DomainRulesTests {
         var tenants = mock(Tenants.class);
         var mongo = mock(MongoTemplate.class);
         var live = mock(LiveUpdates.class);
-        var queues = new Queues(tenants, null, mongo, null, live);
+        var queues = new Queues(tenants, null, mongo, null, live, new MockEnvironment());
         var restaurant = new Restaurant("tenant-a", "first", "First", true,
                 Restaurant.Settings.defaults("Asia/Dhaka"), 1L);
         when(tenants.queueStaff(Role.OWNER, Role.MANAGER)).thenReturn(restaurant);
@@ -193,7 +194,7 @@ class DomainRulesTests {
         var tenants = mock(Tenants.class);
         var mongo = mock(MongoTemplate.class);
         var live = mock(LiveUpdates.class);
-        var queues = new Queues(tenants, mock(TenantData.class), mongo, null, live);
+        var queues = new Queues(tenants, mock(TenantData.class), mongo, null, live, new MockEnvironment());
         var policy = new Restaurant.VoiceSettings(true, "en", 4, true, 45, false, 3, 60, 80, false);
         var restaurant = new Restaurant("tenant-a", "first", "First", true,
                 new Restaurant.Settings("", "", "Asia/Dhaka", false, 180, policy, null), 1L);
@@ -221,7 +222,7 @@ class DomainRulesTests {
         var data = mock(TenantData.class);
         var mongo = mock(MongoTemplate.class);
         var live = mock(LiveUpdates.class);
-        var queues = new Queues(tenants, data, mongo, null, live);
+        var queues = new Queues(tenants, data, mongo, null, live, new MockEnvironment());
         when(tenants.queueStaff(Queues.OPERATORS)).thenReturn(new Restaurant("tenant-a", "first", "First", true,
                 Restaurant.Settings.defaults("Asia/Dhaka"), 1L));
         var called = mock(QueueEntry.class);
