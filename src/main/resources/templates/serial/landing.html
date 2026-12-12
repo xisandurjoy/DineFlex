@@ -1,0 +1,18 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{shared :: head(#{serial.landingTitle})}"></head>
+<body class="guest-page">
+<header th:replace="~{shared :: header}"></header>
+<main class="public-wrap">
+    <section class="hero">
+        <div class="hero-copy">
+            <h1 th:text="#{brand.durbin}"></h1>
+            <p th:text="#{serial.landingText}"></p>
+            <a class="btn primary" th:href="@{/ops/queue}" th:text="#{serial.nav.queue}"></a>
+        </div>
+        <img class="hero-image" th:src="@{/assets/restaurant-hero.jpg}" alt="" fetchpriority="high">
+    </section>
+</main>
+<footer th:replace="~{shared :: footer}"></footer>
+</body>
+</html>

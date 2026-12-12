@@ -1,0 +1,61 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{shared :: head(#{field.serial})}"></head>
+<body class="guest-page">
+<header th:replace="~{shared :: header}"></header>
+<main class="public-wrap narrow tracking" th:attr="data-live=${live}">
+    <div class="tracking-controls">
+        <span class="muted" role="status" data-tracking-connection
+              th:attr="data-live=#{tracking.live},data-polling=#{tracking.polling},data-reconnecting=#{tracking.reconnecting},
+                       data-offline=#{tracking.offline}" th:text="#{tracking.connecting}"></span>
+        <button class="btn quiet" type="button" data-tracking-alert aria-pressed="false" hidden
+                th:text="#{tracking.alerts}"></button>
+        <span class="visually-hidden" role="status" data-tracking-update></span>
+    </div>
+    <section class="panel stack" data-live-region
+             th:with="state=${entry.status.name()}, ready=${entry.position != null and entry.position <= 3}"
+             th:attr="data-tracking-state=${state},data-tracking-call=${state == 'CALLED' ? entry.calledAt : null}">
+        <div class="tracking-ticket">
+            <h1 th:text="#{tracking.serial}"></h1>
+            <strong class="serial" th:text="'#' + ${entry.serial}"></strong>
+            <small class="muted" th:if="${entry.businessDay != null}" th:text="${entry.businessDay}"></small>
+            <span class="status" data-tracking-label th:attr="data-state=${ready ? 'GET_READY' : state}"
+                  th:text="${state == 'CALLED'} ? #{tracking.yourTurn} : (${ready} ? #{tracking.getReady} : ${#messages.msg('status.' + state)})"></span>
+        </div>
+        <p class="notice success" th:if="${state == 'CALLED'}" th:text="#{queue.called.yours}"></p>
+        <p class="notice" th:if="${ready}" th:text="#{tracking.getReadyHint}"></p>
+        <dl class="tracking-metrics" th:if="${entry.position != null}">
+            <div><dt th:text="#{tracking.groupsAhead}"></dt><dd th:text="${entry.position - 1}"></dd></div>
+            <div th:if="${entry.waitingSince != null}"><dt th:text="#{serial.waitingDuration}"></dt>
+                <dd><time data-waiting-since th:datetime="${entry.waitingSince}" th:text="${entry.waitingSince}"></time></dd>
+            </div>
+            <div>
+                <dt th:text="#{queue.estimatedWait}"></dt>
+                <dd th:if="${entry.estimatedWaitMinutes == null}" th:text="#{queue.estimateUnavailable}"></dd>
+                <dd th:if="${entry.estimatedWaitMinutes == 0}" th:text="#{queue.estimateSoon}"></dd>
+                <dd th:if="${entry.estimatedWaitMinutes != null and entry.estimatedWaitMinutes > 0}"
+                    th:text="#{queue.estimateMinutes(${entry.estimatedWaitMinutes})}"></dd>
+            </div>
+        </dl>
+        <dl th:if="${entry.callDeadline != null}" class="tracking-metrics">
+            <div><dt th:text="#{serial.graceRemaining}"></dt><dd><span th:replace="~{shared :: countdown(${entry.callDeadline})}"></span></dd></div>
+        </dl>
+        <div>
+            <h2 th:text="#{queue.called}"></h2>
+            <p class="muted" th:if="${entry.calledSerials.isEmpty()}" th:text="#{tracking.noneCalled}"></p>
+            <div class="tracking-called" th:unless="${entry.calledSerials.isEmpty()}">
+                <span class="called-chip" th:each="number : ${entry.calledSerials}" th:text="'#' + ${number}"></span>
+            </div>
+        </div>
+        <p class="muted" th:text="#{queue.private}"></p>
+        <form th:if="${entry.status.name() == 'WAITING' or entry.status.name() == 'CALLED'}"
+              th:action="@{/r/{slug}/track/{token}(slug=${slug},token=${token})}" method="post"
+              th:attr="data-confirm=#{tracking.cancelConfirm}" data-submit-once>
+            <button class="btn quiet" name="action" value="CANCELLED" th:text="#{tracking.cancel}"></button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{shared :: footer}"></footer>
+<script type="module" th:src="@{/assets/queue-tracking.js}"></script>
+</body>
+</html>

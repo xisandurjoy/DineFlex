@@ -1,0 +1,17 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{shared :: head(#{error.title})}"></head>
+<body>
+<header th:replace="~{shared :: header}"></header>
+<main class="public-wrap narrow">
+<div th:replace="~{shared :: messages}"></div>
+<section class="panel stack">
+    <h1 th:text="#{error.title}">Unable to complete the request</h1>
+    <p th:if="${message != null}" th:text="${message}" data-error-message></p>
+    <p th:unless="${message != null}" th:text="#{error.generic}"></p>
+    <a class="btn quiet" th:href="@{/}" th:text="#{action.back}">Go back</a>
+</section>
+</main>
+<footer th:replace="~{shared :: footer}"></footer>
+</body>
+</html>

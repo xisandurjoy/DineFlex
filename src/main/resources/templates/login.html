@@ -1,0 +1,20 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{shared :: head(#{nav.login})}"></head>
+<body>
+<header th:replace="~{shared :: header}"></header>
+<main class="public-wrap narrow">
+<div th:replace="~{shared :: messages}"></div>
+<section class="panel stack">
+    <h1 th:text="#{nav.login}">Staff login</h1>
+    <p th:if="${param.error != null}" class="notice danger" role="alert" th:text="#{login.invalid}"></p>
+    <form th:action="@{/login}" method="post" class="stack">
+        <label><span th:text="#{field.email}">Email</span><input name="username" type="email" required maxlength="150" autocomplete="username"></label>
+        <label><span th:text="#{field.password}">Password</span><input name="password" type="password" required maxlength="72" autocomplete="current-password"></label>
+        <button class="btn primary" th:text="#{nav.login}">Staff login</button>
+    </form>
+</section>
+</main>
+<footer th:replace="~{shared :: footer}"></footer>
+</body>
+</html>

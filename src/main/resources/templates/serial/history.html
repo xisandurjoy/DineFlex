@@ -1,0 +1,30 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{serial/layout :: workspace(#{serial.history}, ~{::main})}">
+<main>
+<h1 th:text="#{serial.history}"></h1>
+<form th:action="@{/ops/history}" method="get" class="filter no-print">
+    <label><span th:text="#{serial.searchHistory}"></span><input name="search" th:value="${search}" maxlength="100" type="search"></label>
+    <button class="btn quiet" th:text="#{action.search}"></button>
+</form>
+<section class="panel table-scroll" data-live-region>
+    <p class="muted" th:if="${entries.isEmpty()}" th:text="#{queue.none}"></p>
+    <table class="data-table" th:unless="${entries.isEmpty()}">
+        <thead><tr><th th:text="#{field.serial}"></th><th th:text="#{field.name}"></th><th th:text="#{field.guests}"></th><th th:text="#{field.status}"></th><th th:text="#{serial.changed}"></th><th th:text="#{serial.restore}"></th></tr></thead>
+        <tbody><tr th:each="entry : ${entries}">
+            <td><span th:text="'#' + ${entry.serial}"></span>
+                <div class="muted" th:if="${entry.businessDay != null}" th:text="${entry.businessDay}"></div></td>
+            <td th:text="${entry.name}"></td>
+            <td th:text="${entry.guests}"></td>
+            <td><span th:replace="~{shared :: status(${entry.status})}"></span></td>
+            <td th:text="${entry.changedAt}"></td>
+            <td>
+                <form th:if="${entry.status.name() == 'SKIPPED'}" th:action="@{/ops/queue/{id}/action(id=${entry.id})}" method="post">
+                    <input name="version" type="hidden" th:value="${entry.version}">
+                    <button class="btn quiet" name="action" value="RESTORE" th:text="#{serial.restore}"></button>
+                </form>
+            </td>
+        </tr></tbody>
+    </table>
+</section>
+</main>
+</html>

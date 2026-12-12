@@ -1,0 +1,87 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{serial/layout :: workspace(#{nav.settings}, ~{::main})}">
+<main class="settings-workspace">
+<h1 th:text="#{nav.settings}"></h1>
+<div class="settings-grid">
+<section class="panel">
+    <h2 th:text="#{settings.restaurant}"></h2>
+    <form th:action="@{/ops/settings}" method="post" class="stack">
+        <label><span th:text="#{serial.restaurantName}"></span><input name="name" th:value="${restaurant.name}" th:readonly="${!canEdit}" required maxlength="100"></label>
+        <label><span th:text="#{serial.description}"></span><textarea name="description" th:text="${restaurant.settings.description}" th:readonly="${!canEdit}" maxlength="400"></textarea></label>
+        <label><span th:text="#{serial.contact}"></span><input name="contact" th:value="${restaurant.settings.contact}" th:readonly="${!canEdit}" maxlength="80"></label>
+        <label><span th:text="#{serial.graceSeconds}"></span><input name="graceSeconds" type="number" min="0" max="3600"
+                th:value="${restaurant.settings.graceSeconds}" th:readonly="${!canEdit}" required></label>
+        <button th:if="${canEdit}" class="btn primary" th:text="#{action.save}"></button>
+    </form>
+</section>
+<section class="panel" th:with="policy=${restaurant.settings.queuePolicy}">
+    <h2 th:text="#{queue.dailySettings}"></h2>
+    <p class="muted" th:text="#{queue.dailyHelp}"></p>
+    <form th:action="@{/ops/settings}" method="post" class="stack">
+        <input type="hidden" name="section" value="daily">
+        <label><span th:text="#{queue.resetTime}"></span>
+            <input type="time" name="resetTime" required th:value="${policy.resetTime}" th:readonly="${!canEdit}"></label>
+        <label><span th:text="#{queue.opensAt}"></span>
+            <input type="time" name="opensAt" th:value="${policy.opensAt}" th:readonly="${!canEdit}"></label>
+        <label><span th:text="#{queue.closesAt}"></span>
+            <input type="time" name="closesAt" th:value="${policy.closesAt}" th:readonly="${!canEdit}"></label>
+        <label><span th:text="#{queue.capacity}"></span>
+            <input type="number" name="capacity" min="1" th:value="${policy.capacity}" th:readonly="${!canEdit}"></label>
+        <button th:if="${canEdit}" class="btn primary" th:text="#{action.save}"></button>
+    </form>
+</section>
+</div>
+<section class="panel tv-audio" data-tv-voice data-voice-preview th:with="voice=${restaurant.settings.voice}"
+         th:attr="data-bangla-audio=@{/assets/audio/tv-bn.wav},data-english-test-audio=@{/assets/audio/tv-en-test.wav},
+                  data-approved-bangla-audio=@{/assets/audio/bn-approved/}">
+    <h2 th:text="#{tv.settings.title}"></h2>
+    <form th:action="@{/ops/settings}" method="post" class="stack">
+        <input type="hidden" name="section" value="voice">
+        <div class="settings-voice-grid">
+        <fieldset th:disabled="${!canEdit}">
+            <legend th:text="#{settings.voiceGeneral}"></legend>
+            <label class="voice-toggle"><input type="checkbox" name="enabled" value="true" th:checked="${voice.enabled}"> <span th:text="#{tv.settings.enabled}"></span></label>
+            <label><span th:text="#{tv.audio.language}"></span>
+                <select name="language" data-language>
+                    <option value="en" lang="en">English</option>
+                    <option value="bn" lang="bn" th:selected="${voice.language == 'bn'}">বাংলা</option>
+                </select>
+            </label>
+            <label class="voice-toggle"><input type="checkbox" name="chime" value="true" th:checked="${voice.chime}" data-chime> <span th:text="#{tv.settings.chime}"></span></label>
+        </fieldset>
+        <fieldset th:disabled="${!canEdit}">
+            <legend th:text="#{settings.voiceRepeats}"></legend>
+            <label><span th:text="#{tv.settings.count}"></span><input type="number" name="count" min="1" max="5" required th:value="${voice.count}"></label>
+            <label class="voice-toggle"><input type="checkbox" name="untilResolved" value="true" th:checked="${voice.untilResolved}"> <span th:text="#{tv.settings.untilResolved}"></span></label>
+            <label><span th:text="#{tv.settings.interval}"></span>
+                <select name="interval">
+                    <option th:each="interval : ${voiceIntervals}" th:value="${interval}" th:text="${interval}" th:selected="${interval == voice.interval}"></option>
+                </select>
+            </label>
+            <label class="voice-toggle"><input type="checkbox" name="upcoming" value="true" th:checked="${voice.upcoming}"> <span th:text="#{tv.settings.upcoming}"></span></label>
+            <label><span th:text="#{tv.settings.upcomingCount}"></span><input type="number" name="upcomingCount" min="1" max="5" required th:value="${voice.upcomingCount}"></label>
+        </fieldset>
+        <fieldset th:disabled="${!canEdit}">
+            <legend th:text="#{tv.audio.title}"></legend>
+            <label><span th:text="#{tv.audio.volume}"></span><input type="range" name="volume" min="0" max="100" th:value="${voice.volume}" data-volume></label>
+            <label><span th:text="#{tv.settings.speed}"></span><input type="number" name="speed" min="70" max="120" required th:value="${voice.speed}" data-speed></label>
+        </fieldset>
+        </div>
+        <div class="tv-audio-controls" th:if="${canEdit}">
+            <button class="btn quiet" type="button" data-test="bn" disabled th:text="#{tv.audio.testBangla}"></button>
+            <button class="btn quiet" type="button" data-test="en" disabled th:text="#{tv.audio.testEnglish}"></button>
+            <button class="btn primary" th:text="#{tv.settings.save}"></button>
+            <button class="btn quiet" name="reset" value="true" formnovalidate th:text="#{tv.settings.reset}"></button>
+        </div>
+    </form>
+    <p role="status" data-audio-status
+       th:attr="data-enable=#{tv.settings.preview},data-ready=#{tv.audio.ready},data-muted=#{tv.audio.muted},
+                data-chime-only=#{tv.audio.chimeOnly},data-unavailable=#{tv.audio.unavailable},
+                data-speech-error=#{tv.audio.speechError},data-no-chime=#{tv.audio.noChime}"></p>
+    <p role="status" class="tv-audio-warning" data-bangla-status hidden
+       th:attr="data-fallback=#{tv.audio.fallback},data-unavailable=#{tv.audio.banglaUnavailable},
+                data-speech-error=#{tv.audio.banglaFailed}"></p>
+</section>
+<script type="module" th:src="@{/assets/tv-voice.js}"></script>
+</main>
+</html>

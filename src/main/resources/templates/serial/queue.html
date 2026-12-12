@@ -1,0 +1,151 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{serial/layout :: workspace(#{serial.manageQueue}, ~{::main})}">
+<main class="queue-workspace">
+<header class="queue-heading">
+<h1 th:text="#{serial.manageQueue}"></h1>
+<details class="walk-in" data-live-region>
+    <summary class="btn primary" th:text="#{queue.walkin}"></summary>
+    <p class="notice" th:if="${registration.name() != 'OPEN'}" th:text="${#messages.msg(registration.message())}"></p>
+    <form th:if="${registration.name() == 'OPEN'}" th:action="@{/ops/queue}" method="post" class="fields" data-submit-once>
+        <label><span th:text="#{field.name}"></span><input name="name" required maxlength="100" autocomplete="off"></label>
+        <label><span th:text="#{field.phone}"></span><input name="phone" type="tel" required maxlength="32" autocomplete="off"></label>
+        <label><span th:text="#{field.guests}"></span><input name="guests" type="number" min="1" max="100" value="2" required></label>
+        <button class="btn primary" type="submit" th:text="#{action.save}"></button>
+    </form>
+</details>
+</header>
+<p th:if="${privateLink != null}" class="notice success" role="status">
+    <strong th:text="'#' + ${serial}"></strong>
+    <a th:href="${privateLink}" th:text="#{serial.privateLink}"></a>
+</p>
+<div class="serial-space" data-live-region>
+    <section class="panel queue-toolbar" th:aria-label="#{serial.queueControls}">
+    <div class="serial-command">
+        <div>
+            <p th:text="#{serial.waitingCount(${waiting})}"></p>
+            <p class="muted" th:text="#{serial.calledCount(${called.size()})}"></p>
+        </div>
+        <form th:action="@{/ops/queue/next}" method="post">
+            <button class="btn primary" th:disabled="${waiting == 0}" th:text="#{queue.callNext}"></button>
+        </form>
+    </div>
+    <div class="queue-announcements" th:with="voiceOn=${restaurant.settings.voice.enabled}">
+        <form class="voice-switch" th:action="@{/ops/queue/voice}" method="post" data-submit-once>
+            <button class="btn" th:classappend="${voiceOn} ? 'primary' : 'quiet'" name="enabled"
+                    th:value="${!voiceOn}" th:attr="aria-pressed=${voiceOn}"
+                    th:aria-label="#{serial.voiceToggle}">
+                <span th:text="#{serial.voiceToggle}"></span>
+                <strong class="status" th:attr="data-state=${voiceOn} ? 'COMPLETED' : 'CANCELLED'"
+                        th:text="${voiceOn} ? #{serial.voiceOn} : #{serial.voiceOff}"></strong>
+            </button>
+        </form>
+        <form class="actions" th:action="@{/ops/queue/announce}" method="post" data-submit-once>
+        <button class="btn quiet" name="action" value="RECALL_ALL" th:disabled="${!voiceOn or called.isEmpty()}"
+                th:text="#{serial.recallAll}"></button>
+        <button class="btn quiet" name="action" value="UPCOMING" th:disabled="${!voiceOn or waiting == 0}"
+                th:text="#{serial.announceUpcoming}"></button>
+        <button class="btn quiet" name="action" value="BOTH" th:disabled="${!voiceOn or called.isEmpty() or waiting == 0}"
+                th:text="#{serial.announceBoth}"></button>
+        </form>
+    </div>
+    <div class="actions queue-registration">
+        <span class="status" th:attr="data-state=${registration.name() == 'OPEN' ? 'COMPLETED' : 'CANCELLED'}"
+              th:text="${#messages.msg(registration.message())}"></span>
+        <form th:action="@{/ops/queue/pause}" method="post">
+            <button class="btn quiet" name="paused" th:value="${!paused}" th:text="${paused} ? #{serial.resume} : #{serial.pause}"></button>
+        </form>
+        <form th:action="@{/ops/queue/override}" method="post">
+            <button class="btn quiet" name="enabled" th:value="${!restaurant.settings.queueOverride}"
+                    th:text="${restaurant.settings.queueOverride} ? #{queue.useHours} : #{queue.overrideHours}"></button>
+        </form>
+    </div>
+    </section>
+    <div class="queue-lanes">
+    <section class="panel queue-lane calling">
+        <div class="serial-section-heading">
+            <h2 th:text="#{serial.currentlyCalled}"></h2>
+        </div>
+        <p class="muted" th:if="${called.isEmpty()}" th:text="#{serial.emptyCalled}"></p>
+        <div class="serial-list">
+            <th:block th:each="entry : ${called}"><article th:replace="~{serial/queue :: row(${entry}, true)}"></article></th:block>
+        </div>
+    </section>
+    <section class="panel queue-lane waiting">
+        <div class="serial-section-heading">
+            <h2 th:text="#{status.WAITING}"></h2>
+            <form th:unless="${entries.isEmpty()}" id="call-selected" th:action="@{/ops/queue/call-selected}" method="post">
+                <button class="btn quiet" th:text="#{serial.callSelected}"></button>
+            </form>
+        </div>
+        <form class="filter" th:action="@{/ops/queue}" method="get">
+            <label><span th:text="#{serial.groupFilter}"></span>
+                <select name="groupSize">
+                    <option th:each="size : ${groupSizes}" th:value="${size.name()}"
+                            th:selected="${size == groupSize}" th:text="${#messages.msg('serial.group.' + size.name())}"></option>
+                </select>
+            </label>
+            <button class="btn quiet" th:text="#{serial.applyFilter}"></button>
+        </form>
+        <p class="muted" th:if="${entries.isEmpty()}" th:text="#{serial.emptyWaiting}"></p>
+        <div class="serial-list">
+            <th:block th:each="entry : ${entries}"><article th:replace="~{serial/queue :: row(${entry}, false)}"></article></th:block>
+        </div>
+    </section>
+    </div>
+    <section class="panel serial-space">
+        <div class="serial-section-heading">
+            <h2 th:text="#{status.COMPLETED}"></h2>
+            <a th:href="@{/ops/history}" th:text="#{serial.history}"></a>
+        </div>
+        <p class="muted" th:if="${completed.isEmpty()}" th:text="#{queue.none}"></p>
+        <div class="serial-list">
+            <article class="serial-row" th:each="entry : ${completed}">
+                <strong class="serial-number" th:text="'#' + ${entry.serial}"></strong>
+                <div><strong th:text="${entry.name}"></strong><div class="muted" th:text="#{serial.party(${entry.guests})}"></div></div>
+                <span th:replace="~{shared :: status(${entry.status})}"></span>
+            </article>
+        </div>
+    </section>
+</div>
+</main>
+<article class="serial-row" th:fragment="row(entry, isCalled)">
+    <div class="serial-number">
+        <input th:unless="${isCalled}" type="checkbox" name="ids" form="call-selected" th:value="${entry.id}"
+               th:aria-label="#{serial.select(${entry.serial})}" data-queue-select>
+        <strong th:text="'#' + ${entry.serial}"></strong>
+    </div>
+    <div>
+        <strong th:text="${entry.name}"></strong>
+        <div class="muted"><span th:text="#{serial.party(${entry.guests})}"></span> · <a th:href="'tel:' + ${entry.phone}" th:text="${entry.phone}"></a></div>
+        <div class="muted" th:if="${entry.businessDay != businessDay}"
+             th:text="${entry.businessDay ?: #messages.msg('queue.earlier')}"></div>
+        <div class="muted" th:if="${entry.calledAt != null and isCalled}">
+            <span th:text="#{serial.calledAt}"></span> <span th:text="${entry.calledAt}"></span>
+        </div>
+        <div class="muted" th:if="${entry.callDeadline != null}">
+            <span th:text="#{serial.graceRemaining}"></span>
+            <span th:replace="~{shared :: countdown(${entry.callDeadline})}"></span>
+        </div>
+        <div class="muted" th:unless="${isCalled}">
+            <span th:text="#{serial.waitingDuration}"></span>
+            <time data-waiting-since th:datetime="${entry.waitingSince}" th:text="${entry.changedAt}"></time>
+        </div>
+    </div>
+    <div class="queue-entry-controls">
+    <form class="actions serial-entry-actions" th:action="@{/ops/queue/{id}/action(id=${entry.id})}" method="post">
+        <input th:if="${isCalled}" type="hidden" name="version" th:value="${entry.version}">
+        <button th:unless="${isCalled}" class="btn primary" name="action" value="CALL" th:text="#{serial.call}"></button>
+        <button th:if="${isCalled}" class="btn primary" name="action" value="COMPLETE" th:text="#{serial.complete}"></button>
+        <button th:if="${isCalled}" class="btn quiet" name="action" value="RECALL" th:text="#{serial.recall}"></button>
+        <button class="btn quiet" name="action" value="SKIP" th:text="#{serial.skip}"></button>
+        <button class="btn quiet" name="action" value="CANCEL" th:text="#{action.cancel}"></button>
+    </form>
+    <details th:if="${isCalled}" class="serial-menu">
+        <summary class="btn quiet" th:aria-label="#{serial.more}"><span aria-hidden="true">⋯</span></summary>
+        <form th:action="@{/ops/queue/{id}/action(id=${entry.id})}" method="post" class="stack">
+            <button th:if="${isCalled}" class="btn quiet" name="action" value="COMPLETE_AND_NEXT" th:text="#{serial.completeNext}"></button>
+        </form>
+    </details>
+    </div>
+</article>
+</html>

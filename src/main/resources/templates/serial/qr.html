@@ -1,0 +1,19 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{serial/layout :: workspace(#{serial.nav.qr}, ~{::main})}">
+<main class="qr-workspace">
+<h1 class="no-print" th:text="#{serial.nav.qr}"></h1>
+<section class="panel qr-card qr-poster">
+    <img class="qr-image" th:src="@{/ops/qr/queue.png}" th:alt="#{queue.join}" width="1600" height="1600">
+    <div class="stack">
+        <strong class="qr-poster-brand" th:text="${restaurant.displayName()}"></strong>
+        <h2 th:text="#{qr.poster.scan}"></h2>
+        <p class="qr-destination"><a th:href="${joinUrl}" th:text="${joinUrl}"></a></p>
+        <small class="muted" th:text="#{brand.poweredBy}"></small>
+    </div>
+</section>
+<div class="actions qr-tools no-print">
+    <a class="btn primary" th:href="@{/ops/qr/queue.png(download=true)}" th:text="#{qr.poster.download}"></a>
+    <button class="btn quiet" type="button" data-print th:text="#{qr.poster.print}"></button>
+</div>
+</main>
+</html>

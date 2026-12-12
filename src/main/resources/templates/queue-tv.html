@@ -1,0 +1,87 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{shared :: head(#{queue.tv})}"></head>
+<body class="tv-page">
+<header class="topbar tv-topbar">
+    <a class="btn primary tv-back" data-tv-back
+       th:href="${staffBack} ? @{/ops/queue} : @{/r/{slug}/queue(slug=${slug})}">
+        <span aria-hidden="true">←</span> <span th:text="#{tv.back}"></span>
+    </a>
+    <nav class="top-actions" th:attr="aria-label=#{tv.language}">
+        <a href="?lang=en" lang="en" th:attr="aria-current=${#locale.language == 'en'} ? 'true' : null">English</a>
+        <a href="?lang=bn" lang="bn" th:attr="aria-current=${#locale.language == 'bn'} ? 'true' : null">বাংলা</a>
+        <a th:unless="${staffBack or localDemoAccess == true}" class="btn quiet" th:href="@{/login}" th:text="#{nav.login}">Staff login</a>
+        <button class="btn quiet" type="button" data-tv-fullscreen hidden
+                th:attr="data-enter=#{tv.fullscreen},data-exit=#{tv.exitFullscreen}" th:text="#{tv.fullscreen}"></button>
+    </nav>
+</header>
+<main class="tv" th:attr="data-live=${live}">
+<div th:replace="~{shared :: messages}"></div>
+<div class="tv-board" data-live-region>
+    <div class="tv-heading">
+        <img th:if="${hasLogo}" class="restaurant-logo" alt="" th:src="@{/r/{slug}/logo(slug=${slug})}">
+        <h1 th:text="${display.restaurant}"></h1>
+        <p th:text="${#messages.msg(display.registrationStatus.message())}"></p>
+    </div>
+    <div class="tv-lanes">
+    <section class="tv-lane tv-calling">
+        <h2 th:text="#{queue.called}"></h2>
+        <div class="tv-serials"><div th:each="entry : ${display.calls}">
+            <p class="serial" th:text="'#' + ${entry.serial}"></p>
+            <small th:if="${entry.businessDay != display.businessDay}"
+                   th:text="${entry.businessDay ?: #messages.msg('queue.earlier')}"></small>
+        </div></div>
+        <p class="tv-empty" th:if="${display.called.isEmpty()}" th:text="#{serial.emptyCalled}"></p>
+    </section>
+    <section class="tv-lane tv-upcoming">
+        <h2 th:text="#{queue.upcoming}"></h2>
+        <div class="tv-serials upcoming"><div th:each="entry : ${display.upcomingNumbers}">
+            <p class="serial" th:text="'#' + ${entry.serial}"></p>
+            <small th:if="${entry.businessDay != display.businessDay}"
+                   th:text="${entry.businessDay ?: #messages.msg('queue.earlier')}"></small>
+        </div></div>
+        <p class="tv-empty" th:if="${display.upcoming.isEmpty()}" th:text="#{serial.emptyWaiting}"></p>
+    </section>
+    </div>
+    <p class="tv-instructions" th:text="#{queue.tv.text}"></p>
+</div>
+<section class="tv-audio panel" data-tv-voice
+         th:attr="data-restaurant=${slug},data-bangla-audio=@{/assets/audio/tv-bn.wav},
+                  data-approved-bangla-audio=@{/assets/audio/bn-approved/},
+                  data-english-test-audio=@{/assets/audio/tv-en-test.wav},
+                  data-bangla-next-audio=@{/assets/audio/tv-bn-next.wav},
+                  data-display-url=@{/api/public/{slug}/display(slug=${slug})}">
+    <div class="tv-audio-controls">
+        <h2 th:text="#{tv.audio.title}"></h2>
+        <button class="btn primary" type="button" data-enable disabled th:text="#{tv.audio.enable}"></button>
+        <button class="btn quiet" type="button" data-mute aria-pressed="false" disabled
+                th:attr="data-mute=#{tv.audio.mute},data-unmute=#{tv.audio.unmute}" th:text="#{tv.audio.mute}"></button>
+    </div>
+    <details>
+    <summary th:text="#{tv.controls}"></summary>
+    <div class="tv-audio-controls">
+        <label><span th:text="#{tv.audio.volume}"></span><input type="range" min="0" max="100" th:value="${display.voice.volume}" data-volume></label>
+        <label><span th:text="#{tv.audio.language}"></span>
+            <select data-language>
+                <option value="en" lang="en">English</option>
+                <option value="bn" lang="bn" th:selected="${display.voice.language == 'bn'}">বাংলা</option>
+            </select>
+        </label>
+        <button class="btn quiet" type="button" data-test="bn" disabled th:text="#{tv.audio.testBangla}"></button>
+        <button class="btn quiet" type="button" data-test="en" disabled th:text="#{tv.audio.testEnglish}"></button>
+    </div>
+    </details>
+    <p role="status" data-audio-status
+       th:attr="data-enable=#{tv.audio.prompt},data-ready=#{tv.audio.ready},data-muted=#{tv.audio.muted},data-off=#{tv.settings.off},
+                data-chime-only=#{tv.audio.chimeOnly},
+                data-unavailable=#{tv.audio.unavailable},data-speech-error=#{tv.audio.speechError},
+                data-no-chime=#{tv.audio.noChime}" th:text="#{tv.audio.prompt}"></p>
+    <p role="status" class="tv-audio-warning" data-bangla-status hidden
+       th:attr="data-fallback=#{tv.audio.fallback},data-unavailable=#{tv.audio.banglaUnavailable},data-upcoming=#{tv.audio.upcomingUnavailable},
+                data-speech-error=#{tv.audio.banglaFailed}"></p>
+</section>
+</main>
+<footer th:replace="~{shared :: footer}"></footer>
+<script type="module" th:src="@{/assets/tv-voice.js}"></script>
+</body>
+</html>

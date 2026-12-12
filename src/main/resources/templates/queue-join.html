@@ -1,0 +1,27 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{shared :: head(#{queue.join})}"></head>
+<body class="guest-page">
+<header th:replace="~{shared :: header}"></header>
+<main class="public-wrap narrow" data-queue-refresh>
+<div th:replace="~{shared :: messages}"></div>
+<section class="panel stack join-card" data-live-region>
+    <div class="join-heading">
+        <img th:if="${hasLogo}" class="restaurant-logo" alt="" th:src="@{/r/{slug}/logo(slug=${slug})}">
+        <div>
+            <p class="muted" th:if="${restaurant != #messages.msg('brand.durbin')}" th:text="${restaurant}"></p>
+            <h1 th:text="#{queue.join}"></h1>
+        </div>
+    </div>
+    <p class="notice" th:if="${registration.name() != 'OPEN'}" th:text="${#messages.msg(registration.message())}"></p>
+    <form th:if="${registration.name() == 'OPEN'}" th:action="@{/r/{slug}/queue(slug=${slug})}" method="post" class="join-form">
+        <label><span th:text="#{field.name}"></span><input name="name" required maxlength="100" autocomplete="name"></label>
+        <label><span th:text="#{field.phone}"></span><input name="phone" type="tel" required maxlength="32" autocomplete="tel"></label>
+        <label><span th:text="#{field.guests}"></span><input name="guests" type="number" required min="1" max="100" value="2"></label>
+        <button class="btn primary" th:text="#{queue.join}"></button>
+    </form>
+</section>
+</main>
+<footer th:replace="~{shared :: footer}"></footer>
+</body>
+</html>

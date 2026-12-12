@@ -1,0 +1,31 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="workspace(title, content)" th:lang="${#locale.language}">
+<head th:replace="~{shared :: head(${title})}"></head>
+<body class="staff-page">
+<header class="topbar no-print">
+    <a th:replace="~{shared :: brand(@{/ops/queue}, ${restaurant.displayName()})}"></a>
+    <div class="top-actions">
+        <a href="?lang=en" lang="en" aria-label="English"
+           th:href="${reportRange != null} ? @{/ops/reports(lang='en',period=${period},start=${reportRange.start},end=${reportRange.end})} : '?lang=en'">EN</a>
+        <a href="?lang=bn" lang="bn" aria-label="বাংলা"
+           th:href="${reportRange != null} ? @{/ops/reports(lang='bn',period=${period},start=${reportRange.start},end=${reportRange.end})} : '?lang=bn'">বাংলা</a>
+        <form th:unless="${localDemoAccess == true}" th:action="@{/logout}" method="post"><button class="btn quiet" th:text="#{nav.logout}"></button></form>
+    </div>
+</header>
+<div class="app-shell">
+    <nav class="sidebar no-print" th:aria-label="#{serial.nav.queue}">
+        <a th:href="@{/ops/queue}"><i data-lucide="users-round"></i><span th:text="#{serial.nav.queue}"></span></a>
+        <a th:href="@{/ops/qr}"><i data-lucide="qr-code"></i><span th:text="#{serial.nav.qr}"></span></a>
+        <a th:href="@{/ops/tv}"><i data-lucide="monitor"></i><span th:text="#{serial.nav.tv}"></span></a>
+        <a th:href="@{/ops/history}"><i data-lucide="history"></i><span th:text="#{serial.history}"></span></a>
+        <a th:href="@{/ops/reports}"><i data-lucide="chart-column"></i><span th:text="#{reports.nav}"></span></a>
+        <a th:href="@{/ops/settings}"><i data-lucide="settings"></i><span th:text="#{nav.settings}"></span></a>
+    </nav>
+    <div class="workspace" th:attr="data-live=${live}">
+        <div th:replace="~{shared :: messages}"></div>
+        <main th:replace="${content}"></main>
+    </div>
+</div>
+<footer th:replace="~{shared :: footer}"></footer>
+</body>
+</html>

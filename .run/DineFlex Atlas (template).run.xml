@@ -1,0 +1,20 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="DineFlex Atlas (template)" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="com.dineflex.dineflex.DineFlexApplication" />
+    <module name="DineFlex" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <envs>
+      <env name="MONGODB_DATABASE" value="dineflex" />
+      <env name="SERVER_ADDRESS" value="127.0.0.1" />
+      <env name="SERVER_PORT" value="8080" />
+      <env name="APP_BASE_URL" value="http://127.0.0.1:8080" />
+      <env name="APP_TIME_ZONE" value="Asia/Dhaka" />
+      <env name="SESSION_COOKIE_SECURE" value="false" />
+      <env name="SPRING_PROFILES_ACTIVE" value="demo" />
+      <env name="APP_LOCAL_DEMO_ACCESS" value="true" />
+    </envs>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{serial/layout :: workspace(#{reports.title}, ~{::main})}">
+<main class="reports stack">
+    <header class="report-heading">
+        <div>
+            <p class="report-print-name" th:text="${restaurant.displayName()}"></p>
+            <h1 th:text="#{reports.title}"></h1>
+            <p class="muted" th:text="#{reports.range(${reportRange.start},${reportRange.end})}"></p>
+        </div>
+        <div class="actions no-print">
+            <a class="btn quiet" th:href="@{/ops/reports/export.csv(period='CUSTOM',start=${reportRange.start},end=${reportRange.end})}"
+               th:text="#{reports.csv}"></a>
+            <button class="btn quiet" type="button" data-print th:text="#{action.print}"></button>
+        </div>
+    </header>
+    <form class="panel fields no-print" method="get" th:action="@{/ops/reports}">
+        <label><span th:text="#{reports.period}"></span>
+            <select name="period">
+                <option th:each="choice : ${periods}" th:value="${choice}" th:selected="${choice == period}"
+                        th:text="${#messages.msg('reports.period.' + choice.name())}"></option>
+            </select>
+        </label>
+        <label><span th:text="#{reports.start}"></span><input type="date" name="start" th:value="${reportRange.start}"></label>
+        <label><span th:text="#{reports.end}"></span><input type="date" name="end" th:value="${reportRange.end}"></label>
+        <button class="btn primary" th:text="#{serial.applyFilter}"></button>
+    </form>
+    <p class="notice" th:if="${report.groups == 0}" th:text="#{reports.empty}"></p>
+    <div class="report-grid">
+        <section class="panel">
+            <h2 th:text="#{reports.overview}"></h2>
+            <dl class="report-metrics">
+                <div><dt th:text="#{reports.groups}"></dt><dd th:text="${report.groups}"></dd></div>
+                <div><dt th:text="#{reports.guests}"></dt><dd th:text="${report.guests}"></dd></div>
+                <div><dt th:text="#{reports.completed}"></dt><dd th:text="${report.completed}"></dd></div>
+                <div><dt th:text="#{reports.waiting}"></dt><dd th:text="${report.waiting}"></dd></div>
+                <div><dt th:text="#{reports.skipped}"></dt><dd th:text="${report.skipped}"></dd></div>
+                <div><dt th:text="#{reports.cancelled}"></dt><dd th:text="${report.cancelled}"></dd></div>
+                <div><dt th:text="#{reports.completionRate}"></dt><dd th:text="${#numbers.formatDecimal(report.completionRate(), 1, 1)} + '%'"></dd></div>
+                <div><dt th:text="#{reports.cancellationRate}"></dt><dd th:text="${#numbers.formatDecimal(report.cancellationRate(), 1, 1)} + '%'"></dd></div>
+            </dl>
+        </section>
+        <section class="panel">
+            <h2 th:text="#{reports.waitAndSources}"></h2>
+            <dl class="report-metrics">
+                <div><dt th:text="#{reports.average}"></dt><dd><span th:replace="~{serial/reports :: minutes(${report.averageWait})}"></span></dd></div>
+                <div><dt th:text="#{reports.longest}"></dt><dd><span th:replace="~{serial/reports :: minutes(${report.longestWait})}"></span></dd></div>
+                <div><dt th:text="#{reports.qr}"></dt><dd th:text="${report.qr}"></dd></div>
+                <div><dt th:text="#{reports.manual}"></dt><dd th:text="${report.manual}"></dd></div>
+                <div th:if="${report.unknown > 0}"><dt th:text="#{reports.unknown}"></dt><dd th:text="${report.unknown}"></dd></div>
+            </dl>
+            <p class="muted" th:text="#{reports.waitBasis}"></p>
+        </section>
+    </div>
+    <div class="report-grid" th:if="${report.groups > 0}">
+        <section class="panel" th:with="hourlyMax=${report.hourlyMax()}">
+            <h2 id="report-hourly" th:text="#{reports.hourly}"></h2>
+            <p class="muted" th:unless="${report.peakHours().isEmpty()}"
+               th:text="#{reports.peak(${#strings.listJoin(report.peakHours(), ', ')})}"></p>
+            <div class="report-scroll" tabindex="0" aria-labelledby="report-hourly">
+                <table class="data-table report-table">
+                    <thead><tr><th scope="col" th:text="#{reports.hour}"></th>
+                        <th scope="col" th:text="#{reports.guests}"></th><th scope="col" th:text="#{reports.average}"></th></tr></thead>
+                    <tbody>
+                    <tr th:each="hour : ${report.hours}">
+                        <th scope="row" th:text="${hour.label}"></th>
+                        <td><span th:replace="~{serial/reports :: bar(${hour.guests},${hourlyMax})}"></span></td>
+                        <td><span th:replace="~{serial/reports :: minutes(${hour.averageWait})}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="panel" th:with="dailyMax=${report.dailyMax()}">
+            <h2 id="report-daily" th:text="#{reports.daily}"></h2>
+            <div class="report-scroll" tabindex="0" aria-labelledby="report-daily">
+                <table class="data-table report-table">
+                    <thead><tr><th scope="col" th:text="#{reports.businessDay}"></th>
+                        <th scope="col" th:text="#{reports.guests}"></th><th scope="col" th:text="#{reports.groups}"></th></tr></thead>
+                    <tbody>
+                    <tr th:each="day : ${report.days}">
+                        <th scope="row" th:text="${day.label}"></th>
+                        <td><span th:replace="~{serial/reports :: bar(${day.guests},${dailyMax})}"></span></td>
+                        <td th:text="${day.groups}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="panel">
+            <h2 th:text="#{reports.groupSizes}"></h2>
+            <dl class="report-size-grid">
+                <div th:each="size : ${report.groupSizes}">
+                    <dt th:text="#{reports.size(${size.label})}"></dt>
+                    <dd><span th:replace="~{serial/reports :: bar(${size.groups},${report.groupSizeMax()})}"></span></dd>
+                </div>
+            </dl>
+        </section>
+    </div>
+</main>
+<span th:fragment="minutes(value)" th:text="${value == null} ? '—' : #{reports.minutes(${#numbers.formatDecimal(value, 1, 1)})}"></span>
+<span class="report-bar" th:fragment="bar(value, maximum)">
+    <meter aria-hidden="true" min="0" th:max="${maximum > 0 ? maximum : 1}" th:value="${value}"></meter>
+    <span th:text="${value}"></span>
+</span>
+</html>

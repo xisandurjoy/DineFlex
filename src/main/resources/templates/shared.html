@@ -1,0 +1,41 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta th:if="${_csrf != null}" name="csrf-token" th:content="${_csrf.token}">
+    <meta th:if="${_csrf != null}" name="csrf-header" th:content="${_csrf.headerName}">
+    <title th:text="${title} + ' · ' + #{brand.durbin}">Durbin Bangla</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/assets/theme.css}">
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer th:src="@{/assets/app.js}"></script>
+</head>
+<body>
+<a th:fragment="brand(destination, restaurantName)" th:href="${destination}" class="brand">
+    <span class="brand-mark" aria-hidden="true"><i data-lucide="utensils"></i></span>
+    <span class="brand-copy"><strong th:text="${restaurantName}">Durbin Bangla</strong></span>
+</a>
+<header th:fragment="header" class="topbar no-print">
+    <a th:replace="~{shared :: brand(@{/}, #{brand.durbin})}"></a>
+    <div class="top-actions">
+        <a href="?lang=en" lang="en" aria-label="English">EN</a>
+        <a href="?lang=bn" lang="bn" aria-label="বাংলা">বাংলা</a>
+        <a th:unless="${localDemoAccess == true}" class="btn quiet" th:href="@{/login}" th:text="#{nav.login}">Staff login</a>
+    </div>
+</header>
+<footer th:fragment="footer" class="site-footer"><span th:text="#{brand.poweredBy}">Powered by DineFlex</span></footer>
+<div th:fragment="messages">
+    <p class="notice success" role="status" th:if="${param.saved != null}" th:text="#{action.saved}">Changes saved.</p>
+    <p class="notice update no-print" role="status" hidden data-update-status th:text="#{live.updated}">Updated just now.</p>
+</div>
+<span th:fragment="status(value)" class="status" th:attr="data-state=${value}" th:text="${#messages.msg('status.' + value)}">Status</span>
+<span th:fragment="countdown(deadline)">
+    <time data-deadline th:datetime="${deadline}" th:text="${deadline}"></time>
+    <span class="status" data-overdue data-state="OVERDUE" hidden th:text="#{serial.overdue}"></span>
+</span>
+<button th:fragment="print" type="button" class="btn quiet no-print" data-print th:text="#{action.print}">Print</button>
+</body>
+</html>
